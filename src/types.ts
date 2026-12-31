@@ -61,6 +61,7 @@ export interface ForgetReceipt {
   requestedBy: string;
   deletedAt: string;
   remainingVisibleCount: number;
+  verified: boolean;
 }
 
 export type SaveFactResult =

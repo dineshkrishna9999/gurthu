@@ -28,6 +28,7 @@ export interface GurthuRunOutput {
   sessionId: string;
   toolsCalled: string[];
   guardrailTriggered: boolean;
+  traceSteps: string[];
 }
 
 function toJsonValue(value: unknown): JsonValue {
@@ -312,11 +313,19 @@ export async function runGurthuTurn(input: GurthuRunInput): Promise<GurthuRunOut
     }
   }
 
+  const traceSteps = [
+    `speaker.bound(${input.speaker})`,
+    `session(${input.sessionId})`,
+    toolsCalled.length ? `tools(${toolsCalled.join(', ')})` : 'tools(none)',
+    guardrailTriggered ? 'post_check(enforced)' : 'post_check(passed)',
+  ];
+
   return {
     reply: reply || UNIFORM_UNKNOWN_OR_RESTRICTED_REPLY,
     speaker: input.speaker,
     sessionId: input.sessionId,
     toolsCalled,
     guardrailTriggered,
+    traceSteps,
   };
 }

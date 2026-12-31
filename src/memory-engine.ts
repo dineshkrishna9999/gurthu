@@ -4,6 +4,7 @@ import path from 'node:path';
 import {
   createBitemporalEnvelope,
   FileMemoryStore,
+  verifiablyDeleteMemories,
   type MemoryRecord,
 } from '@future-agi/omega-memory';
 import type {
@@ -452,13 +453,12 @@ export class FamilyMemoryEngine {
 
     if (targets.length === 0) return null;
 
-    const deletedIds: string[] = [];
-    for (const t of targets) {
-      const ok = await this.store.delete(t.id);
-      if (!ok) {
-        throw new Error(`Failed to delete fact "${t.id}" (${t.metadata.subject}).`);
-      }
-      deletedIds.push(t.id);
+    const targetIds = targets.map((t) => t.id);
+    const omegaReceipts = await verifiablyDeleteMemories(this.store, targetIds);
+    const deletedIds = omegaReceipts.filter((r) => r.verified).map((r) => r.recordId);
+    const allVerified = omegaReceipts.length === targetIds.length && omegaReceipts.every((r) => r.verified);
+    if (!allVerified) {
+      throw new Error(`Verifiable deletion incomplete for "${targets[0].metadata.subject}".`);
     }
 
     const remaining = await this.visibleFacts(requester, false);
@@ -470,6 +470,7 @@ export class FamilyMemoryEngine {
       requestedBy: norm(requester),
       deletedAt: new Date().toISOString(),
       remainingVisibleCount: remaining.length,
+      verified: allVerified,
     };
     this.receipts.push(receipt);
     return receipt;

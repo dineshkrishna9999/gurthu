@@ -84,14 +84,55 @@
     .msg.user { align-self: flex-end; background: #1d4ed8; }
     .msg.bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
     .msg .meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    .composer {
-      padding: 12px;
+    .composer-wrap {
       background: var(--panel);
       border-top: 1px solid var(--border);
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--accent); border-color: var(--accent); }
+    .composer {
       display: flex;
       gap: 8px;
     }
     .composer input { flex: 1; }
+    .trace-pill {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .trace-pill.guarded { border-color: var(--warn); color: var(--warn); }
+    .divider {
+      align-self: center;
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 12px;
+      margin: 4px 0;
+    }
     .side-pane {
       overflow-y: auto;
       padding: 16px;
@@ -153,11 +194,21 @@
   <main>
     <div class="chat-pane">
       <div class="messages" id="messages"></div>
-      <form class="composer" id="chatForm">
-        <input id="msgInput" placeholder="Tell GURTHU a fact, update one, ask a question, or say forget..." autocomplete="off" />
-        <button type="button" id="micBtn" title="Voice input">Mic</button>
-        <button type="submit" class="primary" id="sendBtn">Send</button>
-      </form>
+      <div class="composer-wrap">
+        <div class="chips" id="demoChips">
+          <button type="button" class="chip" data-msg="Remember that the land papers are in the steel almirah, top shelf.">+ Land papers</button>
+          <button type="button" class="chip" data-msg="The family function is on Friday.">+ Function: Friday</button>
+          <button type="button" class="chip" data-msg="Remember that the surprise gift is in the wooden drawer. Only Amma may see this.">+ Private gift</button>
+          <button type="button" class="chip" data-msg="The family function is on Saturday.">Conflict: Saturday</button>
+          <button type="button" class="chip" data-msg="Where is the surprise gift?">Ask: Surprise gift</button>
+          <button type="button" class="chip" data-msg="Remember that the remaining balance on Ramesh's loan is 3000 rupees.">+ Loan (Approval)</button>
+        </div>
+        <form class="composer" id="chatForm">
+          <input id="msgInput" placeholder="Tell GURTHU a fact, update one, ask a question, or say forget..." autocomplete="off" />
+          <button type="button" id="micBtn" title="Voice input">Mic</button>
+          <button type="submit" class="primary" id="sendBtn">Send</button>
+        </form>
+      </div>
     </div>
 
     <div class="side-pane">
@@ -199,9 +250,20 @@
 
     speakerSelect.addEventListener('change', () => {
       customSpeaker.style.display = speakerSelect.value === '__custom__' ? 'inline-block' : 'none';
+      const div = document.createElement('div');
+      div.className = 'divider';
+      div.textContent = 'Switched speaker → ' + currentSpeaker();
+      messagesEl.appendChild(div);
       refreshState();
     });
     customSpeaker.addEventListener('input', refreshState);
+
+    document.querySelectorAll('#demoChips .chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        msgInput.value = chip.dataset.msg || '';
+        msgInput.focus();
+      });
+    });
 
     document.getElementById('newChatBtn').addEventListener('click', () => {
       sessionId = 'chat-' + Math.random().toString(36).slice(2, 8);
@@ -209,7 +271,7 @@
       addMessage('bot', 'Started a new chat session (' + sessionId + ') as ' + currentSpeaker() + '.');
     });
 
-    function addMessage(role, text, meta = '') {
+    function addMessage(role, text, meta = '', traceSteps = [], guarded = false) {
       const div = document.createElement('div');
       div.className = 'msg ' + role;
       if (meta) {
@@ -221,6 +283,12 @@
       const body = document.createElement('div');
       body.textContent = text;
       div.appendChild(body);
+      if (traceSteps && traceSteps.length) {
+        const t = document.createElement('div');
+        t.className = 'trace-pill' + (guarded ? ' guarded' : '');
+        t.textContent = 'Trace: ' + traceSteps.join(' → ');
+        div.appendChild(t);
+      }
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
@@ -307,7 +375,7 @@
             <strong>${escapeHtml(m.subject)}</strong> (${escapeHtml(m.attribute)})
           </div>
           <div style="margin-top:4px">${escapeHtml(m.value)}</div>
-          <div style="margin-top:4px;font-size:11px;color:var(--muted)">Told by ${escapeHtml(m.speaker)} on ${escapeHtml(m.recordedAt.slice(0, 10))}</div>
+          <div style="margin-top:4px;font-size:11px;color:var(--muted)">Told by ${escapeHtml(m.speaker)} on ${escapeHtml(m.recordedAt.slice(0, 10))} · <code>${escapeHtml(f.id.slice(0, 14))}</code></div>
         `;
         factEl.appendChild(c);
       }
@@ -318,7 +386,7 @@
       for (const r of data.receipts) {
         const c = document.createElement('div');
         c.className = 'card';
-        c.textContent = `${r.receiptId} — forgot "${r.subject}" (${r.deletedFactIds.length} record) by ${r.requestedBy}`;
+        c.textContent = `${r.receiptId} — forgot "${r.subject}" (${r.deletedFactIds.length} record${r.verified ? ', verified' : ''}) by ${r.requestedBy}`;
         recEl.appendChild(c);
       }
     }
@@ -345,7 +413,7 @@
         });
         const data = await res.json();
         const meta = data.toolsCalled?.length ? 'tools: ' + data.toolsCalled.join(', ') : '';
-        addMessage('bot', data.reply || data.error || 'No reply', meta);
+        addMessage('bot', data.reply || data.error || 'No reply', meta, data.traceSteps || [], Boolean(data.guardrailTriggered));
         if (ttsToggle.checked && 'speechSynthesis' in window && data.reply) {
           window.speechSynthesis.speak(new SpeechSynthesisUtterance(data.reply));
         }
