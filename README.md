@@ -1,8 +1,23 @@
-# GURTHU — Family Trusted Memory Agent
+# GURTHU (గుర్తు — Telugu for "remembrance")
 
 **Problem:** 06 — Open Innovation  
 **Track:** 02 — Best Agent That Remembers  
-**Built with:** `@future-agi/omega-core`, `@future-agi/omega-memory` (`FileMemoryStore` + bi-temporal envelopes), and local Ollama (`qwen3:8b`, no paid API key required).
+**Built with:** `@future-agi/omega-core`, `@future-agi/omega-memory` (`FileMemoryStore`, `createBitemporalEnvelope`, `verifiablyDeleteMemories`, `@future-agi/omega-memory/guards`), and local Ollama (`qwen3:8b`, no paid API key required).
+
+> *"Other tools treat memory as one person's notepad; GURTHU is the first multi-person family memory where disagreements are preserved instead of overwritten, high-stakes changes require approval, and private facts are blocked in code before the AI ever sees them."*
+
+## Why Not ChatGPT Memory, Notion, WhatsApp, or Apple Reminders?
+
+- **ChatGPT Memory:** Built for one user and one truth—silently overwrites disagreements, has no code-level read isolation, and no money/medicine approval gate.
+- **Notion / Notes:** Requires manual tables and exact search; non-technical parents won't maintain databases.
+- **WhatsApp:** Multi-speaker, but truth gets buried in scrollback with no structured provenance or private-within-shared memory.
+- **Apple Reminders:** Flat task lists—no attribution (*who said what and when*), no conflict state, and no uniform non-disclosure.
+
+## Verified Proof
+
+- **9/9 deterministic tests** (`pnpm test`) covering cross-session persistence, bi-temporal history, conflict recomputation, privacy inheritance, verifiable deletion, and hallucination guards.
+- **10/10 live local Ollama scenarios** (`pnpm eval`) on `qwen3:8b`.
+- **Self-corrections driven by traces & evals:** restored masked `cfm_` tokens in post-check, replaced category-wide matching with canonical `(subject, attribute)` keys, and fixed 3rd-claim conflict orphaning.
 
 ## What GURTHU Does
 

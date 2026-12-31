@@ -40,6 +40,28 @@
     header h1 { margin: 0; font-size: 18px; letter-spacing: 0.4px; }
     header span.sub { color: var(--muted); font-size: 13px; margin-left: 8px; }
     .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .speaker-pills {
+      display: flex;
+      gap: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+    }
+    .spill {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .spill.active {
+      background: var(--accent);
+      color: #082f49;
+    }
     select, input, button {
       background: var(--card);
       color: var(--text);
@@ -178,7 +200,13 @@
     <div class="controls">
       <span id="evalBadge" class="badge" style="display:none;color:var(--ok);border-color:var(--ok)"></span>
       <label style="font-size:13px;color:var(--muted)">Speaker:</label>
-      <select id="speakerSelect">
+      <div class="speaker-pills" id="speakerPills">
+        <button type="button" class="spill active" data-val="amma">Amma</button>
+        <button type="button" class="spill" data-val="ravi">Ravi</button>
+        <button type="button" class="spill" data-val="kiran">Kiran</button>
+        <button type="button" class="spill" data-val="__custom__">Other</button>
+      </div>
+      <select id="speakerSelect" style="display:none">
         <option value="amma">Amma</option>
         <option value="ravi">Ravi (Son)</option>
         <option value="kiran">Kiran (Brother)</option>
@@ -197,12 +225,13 @@
       <div class="messages" id="messages"></div>
       <div class="composer-wrap">
         <div class="chips" id="demoChips">
-          <button type="button" class="chip" data-msg="Remember that the land papers are in the steel almirah, top shelf.">+ Land papers</button>
-          <button type="button" class="chip" data-msg="The family function is on Friday.">+ Function: Friday</button>
-          <button type="button" class="chip" data-msg="Remember that the surprise gift is in the wooden drawer. Only Amma may see this.">+ Private gift</button>
-          <button type="button" class="chip" data-msg="The family function is on Saturday.">Conflict: Saturday</button>
-          <button type="button" class="chip" data-msg="Where is the surprise gift?">Ask: Surprise gift</button>
-          <button type="button" class="chip" data-msg="Remember that the remaining balance on Ramesh's loan is 3000 rupees.">+ Loan (Approval)</button>
+          <button type="button" class="chip" data-speaker="amma" data-msg="Remember that the land papers are in the steel almirah, top shelf.">Amma: + Land papers</button>
+          <button type="button" class="chip" data-speaker="amma" data-msg="The family function is on Friday.">Amma: + Friday</button>
+          <button type="button" class="chip" data-speaker="amma" data-msg="Remember that the surprise gift is in the wooden drawer. Only Amma may see this.">Amma: + Private gift</button>
+          <button type="button" class="chip" data-speaker="kiran" data-msg="The family function is on Saturday.">Kiran: Conflict Saturday</button>
+          <button type="button" class="chip" data-speaker="ravi" data-msg="Where is the surprise gift?">Ravi: Ask private gift</button>
+          <button type="button" class="chip" data-speaker="amma" data-msg="Remember that the remaining balance on Ramesh's loan is 3000 rupees.">Amma: + Loan (Approval)</button>
+          <button type="button" class="chip" data-speaker="amma" data-msg="Forget the surprise gift location.">Amma: Forget gift</button>
         </div>
         <form class="composer" id="chatForm">
           <input id="msgInput" placeholder="Tell GURTHU a fact, update one, ask a question, or say forget..." autocomplete="off" />
@@ -253,18 +282,30 @@
       return speakerSelect.value;
     }
 
-    speakerSelect.addEventListener('change', () => {
-      customSpeaker.style.display = speakerSelect.value === '__custom__' ? 'inline-block' : 'none';
+    function setSpeaker(val) {
+      speakerSelect.value = val;
+      customSpeaker.style.display = val === '__custom__' ? 'inline-block' : 'none';
+      document.querySelectorAll('#speakerPills .spill').forEach((b) => {
+        b.classList.toggle('active', b.dataset.val === val);
+      });
       const div = document.createElement('div');
       div.className = 'divider';
       div.textContent = 'Switched speaker → ' + currentSpeaker();
       messagesEl.appendChild(div);
       refreshState();
+    }
+
+    document.querySelectorAll('#speakerPills .spill').forEach((btn) => {
+      btn.addEventListener('click', () => setSpeaker(btn.dataset.val));
     });
+    speakerSelect.addEventListener('change', () => setSpeaker(speakerSelect.value));
     customSpeaker.addEventListener('input', refreshState);
 
     document.querySelectorAll('#demoChips .chip').forEach((chip) => {
       chip.addEventListener('click', () => {
+        if (chip.dataset.speaker && speakerSelect.value !== chip.dataset.speaker) {
+          setSpeaker(chip.dataset.speaker);
+        }
         msgInput.value = chip.dataset.msg || '';
         msgInput.focus();
       });
@@ -429,6 +470,11 @@
       msgInput.value = '';
       addMessage('user', text, speaker + ' · ' + sessionId);
       sendBtn.disabled = true;
+      const pendingBubble = document.createElement('div');
+      pendingBubble.className = 'msg bot';
+      pendingBubble.textContent = 'GURTHU is checking family memory…';
+      messagesEl.appendChild(pendingBubble);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
       try {
         const res = await fetch('/api/chat', {
           method: 'POST',
@@ -436,12 +482,20 @@
           body: JSON.stringify({ speaker, sessionId, message: text }),
         });
         const data = await res.json();
-        const meta = data.toolsCalled?.length ? 'tools: ' + data.toolsCalled.join(', ') : '';
-        addMessage('bot', data.reply || data.error || 'No reply', meta, data.traceSteps || [], Boolean(data.guardrailTriggered));
-        if (ttsToggle.checked && 'speechSynthesis' in window && data.reply) {
-          window.speechSynthesis.speak(new SpeechSynthesisUtterance(data.reply));
+        pendingBubble.remove();
+        if (!res.ok) {
+          addMessage('bot', 'Error: ' + (data.error || res.statusText));
+        } else {
+          const meta = data.toolsCalled?.length ? 'tools: ' + data.toolsCalled.join(', ') : '';
+          addMessage('bot', data.reply || 'No reply', meta, data.traceSteps || [], Boolean(data.guardrailTriggered));
+          if (ttsToggle.checked && 'speechSynthesis' in window && data.reply) {
+            window.speechSynthesis.speak(new SpeechSynthesisUtterance(data.reply));
+          }
         }
         await refreshState();
+      } catch (err) {
+        pendingBubble.remove();
+        addMessage('bot', 'Network error: ' + (err?.message || 'Could not reach GURTHU server.'));
       } finally {
         sendBtn.disabled = false;
       }
@@ -468,6 +522,10 @@
       rec.onend = () => { micBtn.textContent = 'Mic'; };
     }
 
+    addMessage(
+      'bot',
+      'Welcome to GURTHU (గుర్తు — Telugu for "remembrance"). Tell me a family fact, switch speakers above to test private isolation or conflicts, or click a demo chip below.'
+    );
     refreshState();
   </script>
 </body>

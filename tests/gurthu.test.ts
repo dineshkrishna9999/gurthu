@@ -276,3 +276,89 @@ test('B3: forgetting is exact-subject safe and clears matching pending confirmat
   assert.equal(remaining.length, 1);
   assert.equal(remaining[0].metadata.subject, 'house keys backup');
 });
+
+test('Audit B1/B5/B6: private update inherits allowlist, access_pin refused, rapid updates succeed', async () => {
+  const engine = new FamilyMemoryEngine(tempMemoryFile());
+
+  // B1: private update without repeating allowedViewers keeps private allowlist
+  await engine.proposeSaveFact({
+    subject: 'gift',
+    attribute: 'location',
+    value: 'wooden drawer',
+    speaker: 'amma',
+    category: 'location',
+    allowedViewers: ['amma'],
+  });
+  await engine.proposeSaveFact({
+    subject: 'gift',
+    attribute: 'location',
+    value: 'top shelf',
+    speaker: 'amma',
+    category: 'location',
+  });
+  assert.equal((await engine.queryFacts('ravi', 'gift')).facts.length, 0);
+  assert.equal((await engine.queryFacts('amma', 'gift')).facts[0].metadata.value, 'top shelf');
+
+  // B5: underscore-joined secret attribute like access_pin is refused
+  const pinRes = await engine.proposeSaveFact({
+    subject: 'door',
+    attribute: 'access_pin',
+    value: '9912',
+    speaker: 'amma',
+    category: 'general',
+  });
+  assert.equal(pinRes.outcome, 'refused_secret');
+});
+
+test('Audit B2/B3/B4: Telugu NFC query, conflict expansion on single-claim term, fuzzy forget clears pending', async () => {
+  const engine = new FamilyMemoryEngine(tempMemoryFile());
+
+  // B2: Telugu combining marks preserved
+  await engine.proposeSaveFact({
+    subject: 'మందులు',
+    attribute: 'location',
+    value: 'kitchen shelf',
+    speaker: 'amma',
+    category: 'location',
+  });
+  assert.equal((await engine.queryFacts('ravi', 'మందులు')).facts.length, 1);
+
+  // B3: Querying only "Friday" still expands full conflict group (Friday + Saturday)
+  await engine.proposeSaveFact({
+    subject: 'temple visit',
+    attribute: 'day',
+    value: 'Friday',
+    speaker: 'amma',
+    category: 'schedule',
+  });
+  await engine.proposeSaveFact({
+    subject: 'temple visit',
+    attribute: 'day',
+    value: 'Saturday',
+    speaker: 'kiran',
+    category: 'schedule',
+  });
+  const fq = await engine.queryFacts('ravi', 'Friday');
+  assert.equal(fq.conflicts.length, 1);
+  assert.equal(fq.conflicts[0].claims.length, 2);
+
+  // B4: Fuzzy forget clears pending approval on resolved target subject
+  await engine.proposeSaveFact({
+    subject: 'ramesh loan',
+    attribute: 'remaining_amount',
+    value: '100',
+    speaker: 'amma',
+    category: 'money',
+    confirmed: true,
+  });
+  await engine.proposeSaveFact({
+    subject: 'ramesh loan',
+    attribute: 'remaining_amount',
+    value: '200',
+    speaker: 'amma',
+    category: 'money',
+  });
+  assert.equal(engine.listPending('amma').length, 1);
+  await engine.forgetFact('amma', 'loan');
+  assert.equal(engine.listPending('amma').length, 0);
+});

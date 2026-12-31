@@ -22,11 +22,11 @@ import type {
 
 const SECRET_PATTERNS = [
   /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/, // card numbers
-  /\b(?:otp|pin|cvv|password|passcode|secret\s*key|api\s*key)\b/i,
+  /(?:^|[\W_])(?:otp|pin|cvv|password|passcode|secret[\s_]*key|api[\s_]*key)(?:$|[\W_])/i,
 ];
 
 function norm(s: string): string {
-  return s.trim().toLowerCase().replace(/\s+/g, ' ');
+  return s.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 const ATTRIBUTE_SYNONYMS: Record<string, string> = {
@@ -118,7 +118,7 @@ export class FamilyMemoryEngine {
       },
       content: { text },
     });
-    if (screened.blocked) return true;
+    if (screened.blocked || screened.findings.length > 0) return true;
     return SECRET_PATTERNS.some((re) => re.test(text));
   }
 
@@ -158,6 +158,7 @@ export class FamilyMemoryEngine {
     }
 
     const category: FactCategory = input.category ?? 'general';
+    const hasExplicitViewers = input.allowedViewers !== undefined && input.allowedViewers.length > 0;
     const allowedViewers = normalizeViewerList(input.allowedViewers, input.speaker);
     const subject = norm(input.subject);
     const attribute = canonicalAttribute(input.attribute);
@@ -196,6 +197,7 @@ export class FamilyMemoryEngine {
       speaker,
       category,
       allowedViewers,
+      hasExplicitViewers,
     });
   }
 
@@ -206,8 +208,8 @@ export class FamilyMemoryEngine {
     speaker: string;
     category: FactCategory;
     allowedViewers: string[];
+    hasExplicitViewers?: boolean;
   }): Promise<SaveFactResult> {
-    const now = new Date().toISOString();
     const all = await this.allFacts();
 
     // B1: Match strictly by canonical (subject, attribute) so distinct attributes (e.g. day vs time) never overwrite each other
@@ -222,6 +224,16 @@ export class FamilyMemoryEngine {
     const sameSpeakerOld = matching.find((f) => norm(f.metadata.speaker) === input.speaker);
     const otherSpeakerFacts = matching.filter((f) => norm(f.metadata.speaker) !== input.speaker);
 
+    // B1 (privacy inheritance): if speaker updates their own fact without specifying new audience, keep existing allowlist
+    const effectiveViewers =
+      sameSpeakerOld && !input.hasExplicitViewers
+        ? sameSpeakerOld.metadata.allowedViewers
+        : input.allowedViewers;
+
+    // B6: Ensure strictly increasing timestamp (> sameSpeakerOld.recordedAt) so bi-temporal interval is always valid
+    const prevMs = sameSpeakerOld ? Date.parse(sameSpeakerOld.metadata.recordedAt) : 0;
+    const now = new Date(Math.max(Date.now(), Number.isFinite(prevMs) ? prevMs + 1 : 0)).toISOString();
+
     // Insert the new fact first, and supersede this speaker's previous claim if present
     const meta: FactMetadata = {
       subject: input.subject,
@@ -229,7 +241,7 @@ export class FamilyMemoryEngine {
       value: input.value,
       speaker: input.speaker,
       category: input.category,
-      allowedViewers: input.allowedViewers,
+      allowedViewers: effectiveViewers,
       status: 'active',
       recordedAt: now,
     };
@@ -319,7 +331,14 @@ export class FamilyMemoryEngine {
   }
 
   private async supersedeRecord(oldFact: StoredFact, newId: string, now: string): Promise<void> {
-    // Store superseded status + bi-temporal envelope
+    // B6: Validate temporal envelope before mutating storage
+    const envelope = createBitemporalEnvelope({
+      validFrom: oldFact.metadata.recordedAt,
+      validTo: now,
+      recordedAt: oldFact.metadata.recordedAt,
+      invalidatedAt: now,
+      supersededBy: newId,
+    });
     const oldMeta: FactMetadata = { ...oldFact.metadata, status: 'superseded' };
     await this.store.delete(oldFact.id);
     const reStored = await this.store.put({
@@ -330,16 +349,7 @@ export class FamilyMemoryEngine {
       content: this.formatContent(oldMeta),
       metadata: { ...oldMeta },
     });
-    await this.store.applyTemporalEnvelope(
-      reStored.id,
-      createBitemporalEnvelope({
-        validFrom: oldMeta.recordedAt,
-        validTo: now,
-        recordedAt: oldMeta.recordedAt,
-        invalidatedAt: now,
-        supersededBy: newId,
-      })
-    );
+    await this.store.applyTemporalEnvelope(reStored.id, envelope);
   }
 
   async confirmAction(token: string): Promise<{ ok: boolean; result?: SaveFactResult; error?: string }> {
@@ -405,17 +415,40 @@ export class FamilyMemoryEngine {
     conflicts: ConflictInfo[];
   }> {
     const visible = await this.visibleFacts(requester, false);
-    const terms = norm(queryText)
-      .split(/[^\p{L}\p{N}]+/u)
+    const trimmed = norm(queryText);
+    const terms = trimmed
+      .split(/[^\p{L}\p{M}\p{N}]+/u)
       .filter((t) => t.length > 1);
 
-    const matched =
-      terms.length === 0
-        ? visible
-        : visible.filter((f) => {
-            const hay = norm(`${f.metadata.subject} ${f.metadata.attribute} ${f.metadata.value} ${f.metadata.category}`);
-            return terms.some((t) => hay.includes(t));
-          });
+    let matched: StoredFact[];
+    if (!trimmed) {
+      matched = visible;
+    } else if (terms.length === 0) {
+      matched = [];
+    } else {
+      matched = visible.filter((f) => {
+        const hay = norm(`${f.metadata.subject} ${f.metadata.attribute} ${f.metadata.value} ${f.metadata.category}`);
+        return terms.some((t) => hay.includes(t));
+      });
+    }
+
+    // B3: Expand any matched contested record to its full visible conflict group
+    const contestedKeys = new Set(
+      matched
+        .filter((f) => f.metadata.status === 'contested')
+        .map((f) => `${norm(f.metadata.subject)}::${canonicalAttribute(f.metadata.attribute)}`)
+    );
+    if (contestedKeys.size > 0) {
+      const seenIds = new Set(matched.map((f) => f.id));
+      for (const f of visible) {
+        if (f.metadata.status !== 'contested' || seenIds.has(f.id)) continue;
+        const key = `${norm(f.metadata.subject)}::${canonicalAttribute(f.metadata.attribute)}`;
+        if (contestedKeys.has(key)) {
+          matched.push(f);
+          seenIds.add(f.id);
+        }
+      }
+    }
 
     const conflicts = this.groupConflicts(matched);
     return { facts: matched, conflicts };
@@ -456,11 +489,13 @@ export class FamilyMemoryEngine {
       }
     }
 
-    // Clear matching pending confirmations so an unapproved write cannot resurrect a forgotten fact
+    // B4: Clear pending confirmations matching ANY resolved deletion target (or the raw query subject)
+    const targetSubjects = new Set(targets.map((t) => norm(t.metadata.subject)));
+    targetSubjects.add(subj);
     for (const [token, item] of this.pending.entries()) {
       const pSubj = norm(item.payload.subject);
       const pAttr = canonicalAttribute(item.payload.attribute);
-      if (pSubj === subj && (!attr || pAttr === attr)) {
+      if (targetSubjects.has(pSubj) && (!attr || pAttr === attr)) {
         this.pending.delete(token);
       }
     }
