@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GURTHU — Family Trusted Memory</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --card: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.4px; }
+    header span.sub { color: var(--muted); font-size: 13px; margin-left: 8px; }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, input, button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #082f49; border-color: var(--accent); }
+    button.warn { background: var(--warn); color: #451a03; border-color: var(--warn); }
+    button.ok { background: var(--ok); color: #052e16; border-color: var(--ok); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      min-height: 0;
+    }
+    .chat-pane {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-height: 0;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      line-height: 1.45;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+    .msg.user { align-self: flex-end; background: #1d4ed8; }
+    .msg.bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+    .msg .meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .composer {
+      padding: 12px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+    .composer input { flex: 1; }
+    .side-pane {
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    section h2 {
+      margin: 0 0 8px 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    .badge.private { color: var(--warn); border-color: var(--warn); }
+    .badge.contested { color: var(--danger); border-color: var(--danger); }
+    .empty { color: var(--muted); font-size: 13px; font-style: italic; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>GURTHU <span class="sub">Family Trusted Memory (Omega Memory + Local Ollama)</span></h1>
+    </div>
+    <div class="controls">
+      <label style="font-size:13px;color:var(--muted)">Speaker:</label>
+      <select id="speakerSelect">
+        <option value="amma">Amma</option>
+        <option value="ravi">Ravi (Son)</option>
+        <option value="kiran">Kiran (Brother)</option>
+        <option value="__custom__">Other / New Person…</option>
+      </select>
+      <input id="customSpeaker" placeholder="Enter name" style="display:none;width:130px" />
+      <button id="newChatBtn">New Chat</button>
+      <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px">
+        <input type="checkbox" id="ttsToggle" /> Speak replies
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <div class="chat-pane">
+      <div class="messages" id="messages"></div>
+      <form class="composer" id="chatForm">
+        <input id="msgInput" placeholder="Tell GURTHU a fact, update one, ask a question, or say forget..." autocomplete="off" />
+        <button type="button" id="micBtn" title="Voice input">Mic</button>
+        <button type="submit" class="primary" id="sendBtn">Send</button>
+      </form>
+    </div>
+
+    <div class="side-pane">
+      <section>
+        <h2>Pending Approvals (Money / Medicine)</h2>
+        <div id="pendingList"></div>
+      </section>
+      <section>
+        <h2>Active Conflicts</h2>
+        <div id="conflictList"></div>
+      </section>
+      <section>
+        <h2>Facts Visible to <span id="visibleWho">amma</span></h2>
+        <div id="factList"></div>
+      </section>
+      <section>
+        <h2>Forget Receipts</h2>
+        <div id="receiptList"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let sessionId = 'chat-' + Math.random().toString(36).slice(2, 8);
+    const speakerSelect = document.getElementById('speakerSelect');
+    const customSpeaker = document.getElementById('customSpeaker');
+    const messagesEl = document.getElementById('messages');
+    const msgInput = document.getElementById('msgInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const micBtn = document.getElementById('micBtn');
+    const ttsToggle = document.getElementById('ttsToggle');
+
+    function currentSpeaker() {
+      if (speakerSelect.value === '__custom__') {
+        return (customSpeaker.value || 'guest').trim().toLowerCase();
+      }
+      return speakerSelect.value;
+    }
+
+    speakerSelect.addEventListener('change', () => {
+      customSpeaker.style.display = speakerSelect.value === '__custom__' ? 'inline-block' : 'none';
+      refreshState();
+    });
+    customSpeaker.addEventListener('input', refreshState);
+
+    document.getElementById('newChatBtn').addEventListener('click', () => {
+      sessionId = 'chat-' + Math.random().toString(36).slice(2, 8);
+      messagesEl.innerHTML = '';
+      addMessage('bot', 'Started a new chat session (' + sessionId + ') as ' + currentSpeaker() + '.');
+    });
+
+    function addMessage(role, text, meta = '') {
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      if (meta) {
+        const m = document.createElement('div');
+        m.className = 'meta';
+        m.textContent = meta;
+        div.appendChild(m);
+      }
+      const body = document.createElement('div');
+      body.textContent = text;
+      div.appendChild(body);
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function refreshState() {
+      const speaker = currentSpeaker();
+      document.getElementById('visibleWho').textContent = speaker;
+      const res = await fetch('/api/state?speaker=' + encodeURIComponent(speaker));
+      const data = await res.json();
+
+      // Pending approvals
+      const pendingEl = document.getElementById('pendingList');
+      pendingEl.innerHTML = data.pending.length ? '' : '<div class="empty">No pending approvals.</div>';
+      for (const p of data.pending) {
+        const c = document.createElement('div');
+        c.className = 'card';
+        c.innerHTML = `<div>${escapeHtml(p.summary)}</div><div style="margin-top:8px"><button class="warn">Approve (${escapeHtml(p.token)})</button></div>`;
+        c.querySelector('button').onclick = async () => {
+          const r = await fetch('/api/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: p.token }),
+          });
+          const body = await r.json();
+          if (!r.ok || !body.ok) {
+            addMessage('bot', 'Approval failed: ' + (body.error || 'Unknown error'));
+          } else {
+            addMessage('bot', 'Approved and saved: ' + p.summary);
+          }
+          refreshState();
+        };
+        pendingEl.appendChild(c);
+      }
+
+      // Conflicts
+      const conflictEl = document.getElementById('conflictList');
+      conflictEl.innerHTML = data.conflicts.length ? '' : '<div class="empty">No conflicts.</div>';
+      for (const cf of data.conflicts) {
+        const c = document.createElement('div');
+        c.className = 'card';
+        let html = `<div><span class="badge contested">CONFLICT</span><strong>${escapeHtml(cf.subject)}</strong> (${escapeHtml(cf.attribute)})</div>`;
+        for (const cl of cf.claims) {
+          html += `<div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span><strong>${escapeHtml(cl.speaker)}:</strong> ${escapeHtml(cl.value)}</span>
+            <button class="ok" data-id="${escapeHtml(cl.factId)}">Accept</button>
+          </div>`;
+        }
+        c.innerHTML = html;
+        c.querySelectorAll('button').forEach((btn) => {
+          btn.onclick = async () => {
+            const r = await fetch('/api/resolve', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                subject: cf.subject,
+                attribute: cf.attribute,
+                winningFactId: btn.dataset.id,
+                resolvedBy: currentSpeaker(),
+              }),
+            });
+            const body = await r.json();
+            if (!r.ok || !body.ok) {
+              addMessage('bot', 'Could not resolve conflict: ' + (body.error || 'Unknown error'));
+            }
+            refreshState();
+          };
+        });
+        conflictEl.appendChild(c);
+      }
+
+      // Facts
+      const factEl = document.getElementById('factList');
+      factEl.innerHTML = data.facts.length ? '' : '<div class="empty">No facts visible to ' + escapeHtml(speaker) + '.</div>';
+      for (const f of data.facts) {
+        const m = f.metadata;
+        const isPriv = !(m.allowedViewers || []).includes('*');
+        const c = document.createElement('div');
+        c.className = 'card';
+        c.innerHTML = `
+          <div>
+            <span class="badge">${escapeHtml(m.category)}</span>
+            ${isPriv ? '<span class="badge private">Private: ' + escapeHtml(m.allowedViewers.join(', ')) + '</span>' : ''}
+            ${m.status === 'contested' ? '<span class="badge contested">Contested</span>' : ''}
+            <strong>${escapeHtml(m.subject)}</strong> (${escapeHtml(m.attribute)})
+          </div>
+          <div style="margin-top:4px">${escapeHtml(m.value)}</div>
+          <div style="margin-top:4px;font-size:11px;color:var(--muted)">Told by ${escapeHtml(m.speaker)} on ${escapeHtml(m.recordedAt.slice(0, 10))}</div>
+        `;
+        factEl.appendChild(c);
+      }
+
+      // Receipts
+      const recEl = document.getElementById('receiptList');
+      recEl.innerHTML = data.receipts.length ? '' : '<div class="empty">No forget receipts yet.</div>';
+      for (const r of data.receipts) {
+        const c = document.createElement('div');
+        c.className = 'card';
+        c.textContent = `${r.receiptId} — forgot "${r.subject}" (${r.deletedFactIds.length} record) by ${r.requestedBy}`;
+        recEl.appendChild(c);
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[ch]);
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text) return;
+      const speaker = currentSpeaker();
+      msgInput.value = '';
+      addMessage('user', text, speaker + ' · ' + sessionId);
+      sendBtn.disabled = true;
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ speaker, sessionId, message: text }),
+        });
+        const data = await res.json();
+        const meta = data.toolsCalled?.length ? 'tools: ' + data.toolsCalled.join(', ') : '';
+        addMessage('bot', data.reply || data.error || 'No reply', meta);
+        if (ttsToggle.checked && 'speechSynthesis' in window && data.reply) {
+          window.speechSynthesis.speak(new SpeechSynthesisUtterance(data.reply));
+        }
+        await refreshState();
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+
+    // Browser Voice Input (Web Speech API)
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      micBtn.disabled = true;
+      micBtn.title = 'Speech recognition not supported in this browser';
+    } else {
+      const rec = new SpeechRec();
+      rec.lang = 'en-IN';
+      rec.interimResults = false;
+      micBtn.onclick = () => {
+        micBtn.textContent = 'Listening...';
+        rec.start();
+      };
+      rec.onresult = (ev) => {
+        msgInput.value = ev.results[0][0].transcript;
+        micBtn.textContent = 'Mic';
+      };
+      rec.onerror = () => { micBtn.textContent = 'Mic'; };
+      rec.onend = () => { micBtn.textContent = 'Mic'; };
+    }
+
+    refreshState();
+  </script>
+</body>
+</html>

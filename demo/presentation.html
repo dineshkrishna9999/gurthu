@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GURTHU — Future AGI Hacks Presentation</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --card: #1b2640;
+      --border: #2d3b5e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .deck {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding: 56px 72px;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .slide.active { display: flex; }
+    .tag {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+    h1 { font-size: 54px; margin: 16px 0 12px; line-height: 1.1; }
+    h2 { font-size: 38px; margin: 12px 0 20px; line-height: 1.15; }
+    p.lead { font-size: 22px; color: var(--muted); max-width: 860px; line-height: 1.5; margin: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 20px; color: var(--accent); }
+    .card p, .card li { font-size: 16px; color: #cbd5e1; line-height: 1.5; margin: 0; }
+    .card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .pill.ok { background: rgba(34, 197, 94, 0.15); color: var(--ok); }
+    .pill.warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+    .pill.danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+    .flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .flow-box {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+    }
+    .flow-box strong { display: block; font-size: 16px; color: var(--accent); margin-bottom: 6px; }
+    .flow-box span { font-size: 14px; color: #cbd5e1; }
+    .arrow { font-size: 24px; color: var(--muted); font-weight: 700; }
+    .stat { font-size: 42px; font-weight: 800; color: var(--ok); margin-bottom: 6px; }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    .nav-hint { font-size: 13px; color: var(--muted); }
+    @media print {
+      .deck { height: auto; overflow: visible; }
+      .slide { display: flex !important; height: 100vh; page-break-after: always; }
+      .nav-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <!-- Slide 1: Title -->
+    <section class="slide active">
+      <div>
+        <span class="tag">Future AGI Hacks · Problem 06 (Open Innovation) · Track 2 (Best Agent That Remembers)</span>
+        <h1>GURTHU</h1>
+        <p class="lead">
+          The family's trusted memory. It remembers across chats, tracks who said what and when,
+          catches disagreements, isolates private facts in code, and enforces deterministic guardrails.
+        </p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Team</h3>
+          <p><strong>TrueRecall</strong> (Dinesh Karakambaka)</p>
+        </div>
+        <div class="card">
+          <h3>Stack</h3>
+          <p>Omega Core + Omega Memory (<code>FileMemoryStore</code> + Bi-Temporal Envelopes) + Local Ollama (<code>qwen3:8b</code>)</p>
+        </div>
+        <div class="card">
+          <h3>Repository</h3>
+          <p><code>github.com/dineshkrishna9999/gurthu</code></p>
+        </div>
+      </div>
+      <footer>
+        <span>GURTHU · Family Trusted Memory</span>
+        <span class="nav-hint">Slide 1 / 6 · Use ← / → keys or Print to PDF</span>
+      </footer>
+    </section>
+
+    <!-- Slide 2: The Problem -->
+    <section class="slide">
+      <div>
+        <span class="tag">01 · Real Problem, Real Value (25%)</span>
+        <h2>Why normal notes and chatbots fail families</h2>
+        <p class="lead">
+          Families constantly ask: <em>"Where are the land papers? When is the function? How much did Ramesh return?"</em>
+        </p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <span class="pill danger">Plain Notes / Forms</span>
+          <h3>Too rigid for everyday talk</h3>
+          <ul>
+            <li>Requires manual fields and exact keyword search.</li>
+            <li>No attribution, no conflict alerts, no privacy rules per person.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="pill danger">Normal AI Chatbots</span>
+          <h3>Confident hallucinations</h3>
+          <ul>
+            <li>Forgets in a new chat or mixes up who said what.</li>
+            <li>Guesses answers when memory is empty.</li>
+            <li>Quietly overwrites disagreements and leaks private remarks.</li>
+          </ul>
+        </div>
+      </div>
+      <footer>
+        <span>GURTHU · Problem Statement</span>
+        <span class="nav-hint">Slide 2 / 6</span>
+      </footer>
+    </section>
+
+    <!-- Slide 3: What GURTHU Does -->
+    <section class="slide">
+      <div>
+        <span class="tag">02 · Track 2 Capabilities & Differentiators</span>
+        <h2>Six guarantees built into memory</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill ok">Track 2 Core</span>
+          <h3>Cross-Session & Unseen Users</h3>
+          <p>Persists to disk via Omega <code>FileMemoryStore</code>. New speakers retrieve shared facts without prior chat history.</p>
+        </div>
+        <div class="card">
+          <span class="pill warn">Differentiator</span>
+          <h3>Conflict Detection</h3>
+          <p>Amma says Friday, Kiran says Saturday → keeps <strong>both</strong> as <code>contested</code> and asks the family.</p>
+        </div>
+        <div class="card">
+          <span class="pill warn">Differentiator</span>
+          <h3>Code-Enforced Read Isolation</h3>
+          <p><code>canView()</code> strips private allowlisted records in TypeScript <strong>before</strong> the LLM sees them. Unknown &amp; empty restricted lookups return the same reply.</p>
+        </div>
+        <div class="card">
+          <span class="pill ok">Bi-Temporal</span>
+          <h3>Versioned History</h3>
+          <p>Superseding a fact closes the old version with Omega <code>createBitemporalEnvelope</code> so chronological history stays intact.</p>
+        </div>
+        <div class="card">
+          <span class="pill warn">Human-in-the-Loop</span>
+          <h3>Money &amp; Medicine Gate</h3>
+          <p>Sensitive updates pause for an explicit <code>cfm_...</code> approval token before committing.</p>
+        </div>
+        <div class="card">
+          <span class="pill ok">Auditability</span>
+          <h3>Forget with Receipt</h3>
+          <p>Exact-first deletion removes the fact, clears matching pending saves, and returns a <code>rcpt_...</code> audit receipt.</p>
+        </div>
+      </div>
+      <footer>
+        <span>GURTHU · Capabilities</span>
+        <span class="nav-hint">Slide 3 / 6</span>
+      </footer>
+    </section>
+
+    <!-- Slide 4: Architecture & Deterministic Guardrails -->
+    <section class="slide">
+      <div>
+        <span class="tag">03 · Agent Design & Deterministic Guardrails (50%)</span>
+        <h2>Trust boundary in TypeScript, not just prompts</h2>
+        <p class="lead">The model interprets language and selects tools. Our TypeScript engine decides what gets stored, retrieved, contested, or confirmed.</p>
+      </div>
+      <div class="flow">
+        <div class="flow-box">
+          <strong>1. Speaker Binding</strong>
+          <span>Demo speaker bound outside LLM args (prod: auth accounts).</span>
+        </div>
+        <div class="arrow">→</div>
+        <div class="flow-box">
+          <strong>2. Read Isolation</strong>
+          <span><code>canView()</code> strips restricted records before prompt assembly.</span>
+        </div>
+        <div class="arrow">→</div>
+        <div class="flow-box">
+          <strong>3. Omega Memory</strong>
+          <span>Canonical <code>(subject, attribute)</code> keys + bi-temporal envelopes.</span>
+        </div>
+        <div class="arrow">→</div>
+        <div class="flow-box">
+          <strong>4. Post-Check Guard</strong>
+          <span>0-fact reads → uniform reply. Restores <code>cfm_</code>/<code>rcpt_</code> IDs &amp; conflict claims.</span>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:24px">
+        <div class="card">
+          <h3>Secret &amp; Medical Guardrails</h3>
+          <p>Blocks recognized secret patterns (PINs, OTPs, passwords, cards) in code before storage; instructed to refuse medical dosage advice.</p>
+        </div>
+        <div class="card">
+          <h3>Local-First &amp; Reproducible</h3>
+          <p>Core inference &amp; storage run locally on Ollama (<code>qwen3:8b</code>) with zero paid API keys—3 commands with prerequisites installed.</p>
+        </div>
+      </div>
+      <footer>
+        <span>GURTHU · Architecture</span>
+        <span class="nav-hint">Slide 4 / 6</span>
+      </footer>
+    </section>
+
+    <!-- Slide 5: Tracing, Evals & Self-Correction -->
+    <section class="slide">
+      <div>
+        <span class="tag">04 · Verification & Self-Correction (+10 Bonus)</span>
+        <h2>7 deterministic tests · 10/10 local Ollama scenarios</h2>
+        <p class="lead">Before-and-after fixes driven by traces, eval runs, and regression tests:</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill danger">Before → After</span>
+          <h3>Token Masking Fixed</h3>
+          <p>Model returned <code>cfm_[masked]</code>. Post-check now restores the exact pending <code>cfm_...</code> token from tool results.</p>
+        </div>
+        <div class="card">
+          <span class="pill danger">Before → After</span>
+          <h3>Attribute Overwrite Fixed</h3>
+          <p><code>time</code> overwrote <code>day</code> on the same event. Canonical <code>(subject, attribute)</code> keys keep both active.</p>
+        </div>
+        <div class="card">
+          <span class="pill danger">Before → After</span>
+          <h3>Conflict Orphan Fixed</h3>
+          <p>A 3rd claim left the other speaker orphaned. Full conflict-set recomputation preserves all disagreements.</p>
+        </div>
+      </div>
+      <footer>
+        <span>GURTHU · Verification</span>
+        <span class="nav-hint">Slide 5 / 6</span>
+      </footer>
+    </section>
+
+    <!-- Slide 6: Demo & Roadmap -->
+    <section class="slide">
+      <div>
+        <span class="tag">05 · Live Demo & What's Next</span>
+        <h2>Ready to run live</h2>
+        <p class="lead">
+          Web UI (with browser voice Mic &amp; TTS), interactive CLI, traced demo (<code>OMEGA_TRACE_FILE</code>), and 10-case eval suite.
+        </p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Run in 3 Commands</h3>
+          <p>
+            <code>git clone https://github.com/dineshkrishna9999/gurthu</code><br/><br/>
+            <code>cd gurthu &amp;&amp; pnpm install</code><br/><br/>
+            <code>pnpm dev</code> → open <code>http://localhost:3000</code>
+          </p>
+        </div>
+        <div class="card">
+          <h3>Next Roadmap</h3>
+          <ul>
+            <li>Telugu &amp; Tenglish voice/text support for parents &amp; grandparents</li>
+            <li>WhatsApp / Telegram family group bot via Omega cookbook handlers</li>
+            <li>Future AGI Cloud trace &amp; eval dashboard sync</li>
+          </ul>
+        </div>
+      </div>
+      <footer>
+        <span>Team TrueRecall · GURTHU</span>
+        <span class="nav-hint">Slide 6 / 6</span>
+      </footer>
+    </section>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let idx = 0;
+    function show(n) {
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    }
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') show(idx + 1);
+      if (e.key === 'ArrowLeft') show(idx - 1);
+    });
+  </script>
+</body>
+</html>

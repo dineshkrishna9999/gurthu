@@ -1,0 +1,26 @@
+{
+  "name": "gurthu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GURTHU — Family Trusted Memory Agent built with Future AGI Omega Memory",
+  "scripts": {
+    "dev": "node --import tsx src/server.ts",
+    "cli": "node --import tsx src/cli.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "eval": "node --import tsx eval/run-evals.ts",
+    "trace": "OMEGA_TRACE_FILE=.omega/trace.json node --import tsx src/demo-trace.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.17.1",
+    "@future-agi/omega-memory": "^1.17.1",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "playwright": "^1.66.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
