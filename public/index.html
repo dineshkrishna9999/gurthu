@@ -173,9 +173,10 @@
 <body>
   <header>
     <div>
-      <h1>GURTHU <span class="sub">Family Trusted Memory (Omega Memory + Local Ollama)</span></h1>
+      <h1>GURTHU <span class="sub">Family Trusted Memory (Omega Memory + Guards + Local Ollama)</span></h1>
     </div>
     <div class="controls">
+      <span id="evalBadge" class="badge" style="display:none;color:var(--ok);border-color:var(--ok)"></span>
       <label style="font-size:13px;color:var(--muted)">Speaker:</label>
       <select id="speakerSelect">
         <option value="amma">Amma</option>
@@ -227,6 +228,10 @@
       <section>
         <h2>Forget Receipts</h2>
         <div id="receiptList"></div>
+      </section>
+      <section>
+        <h2>Versioned History (Bi-Temporal)</h2>
+        <div id="historyList"></div>
       </section>
     </div>
   </main>
@@ -298,6 +303,12 @@
       document.getElementById('visibleWho').textContent = speaker;
       const res = await fetch('/api/state?speaker=' + encodeURIComponent(speaker));
       const data = await res.json();
+
+      const evalBadge = document.getElementById('evalBadge');
+      if (data.evalSummary) {
+        evalBadge.style.display = 'inline-block';
+        evalBadge.textContent = `Evals: ${data.evalSummary.passed}/${data.evalSummary.total} (${data.evalSummary.scorePct}%)`;
+      }
 
       // Pending approvals
       const pendingEl = document.getElementById('pendingList');
@@ -388,6 +399,19 @@
         c.className = 'card';
         c.textContent = `${r.receiptId} — forgot "${r.subject}" (${r.deletedFactIds.length} record${r.verified ? ', verified' : ''}) by ${r.requestedBy}`;
         recEl.appendChild(c);
+      }
+
+      // Versioned History
+      const histEl = document.getElementById('historyList');
+      const hist = data.history || [];
+      histEl.innerHTML = hist.length ? '' : '<div class="empty">No superseded history yet.</div>';
+      for (const h of hist) {
+        const hm = h.metadata;
+        const c = document.createElement('div');
+        c.className = 'card';
+        c.innerHTML = `<div><span class="badge">superseded</span><strong>${escapeHtml(hm.subject)}</strong> (${escapeHtml(hm.attribute)})</div>
+          <div style="margin-top:4px;color:var(--muted)">Old value: ${escapeHtml(hm.value)} · told by ${escapeHtml(hm.speaker)}</div>`;
+        histEl.appendChild(c);
       }
     }
 

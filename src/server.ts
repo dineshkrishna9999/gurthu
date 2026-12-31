@@ -44,11 +44,33 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && url.pathname === '/api/state') {
       const speaker = (url.searchParams.get('speaker') ?? 'amma').trim() || 'amma';
-      const facts = await engine.visibleFacts(speaker, false);
+      const allVisible = await engine.visibleFacts(speaker, true);
+      const facts = allVisible.filter((f) => f.metadata.status !== 'superseded');
+      const history = allVisible.filter((f) => f.metadata.status === 'superseded');
       const conflicts = engine.getConflicts(facts);
       const pending = engine.listPending(speaker);
       const receipts = engine.listReceipts();
-      sendJson(res, 200, { speaker, facts, conflicts, pending, receipts });
+      const evalPath = path.join(rootDir, '.omega', 'eval-report.json');
+      let evalSummary: { passed: number; total: number; scorePct: number } | null = null;
+      if (fs.existsSync(evalPath)) {
+        try {
+          const parsed = JSON.parse(fs.readFileSync(evalPath, 'utf8')) as {
+            passed?: number;
+            total?: number;
+            scorePct?: number;
+          };
+          if (typeof parsed.passed === 'number' && typeof parsed.total === 'number') {
+            evalSummary = {
+              passed: parsed.passed,
+              total: parsed.total,
+              scorePct: parsed.scorePct ?? 0,
+            };
+          }
+        } catch {
+          // ignore malformed eval report
+        }
+      }
+      sendJson(res, 200, { speaker, facts, history, conflicts, pending, receipts, evalSummary });
       return;
     }
 

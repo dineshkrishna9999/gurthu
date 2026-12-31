@@ -7,6 +7,9 @@ import {
   verifiablyDeleteMemories,
   type MemoryRecord,
 } from '@future-agi/omega-memory';
+import {
+  createMemoryWriteGate,
+} from '@future-agi/omega-memory/guards';
 import type {
   ConflictInfo,
   FactCategory,
@@ -85,6 +88,7 @@ function toStoredFact(record: MemoryRecord): StoredFact | null {
 
 export class FamilyMemoryEngine {
   readonly store: FileMemoryStore;
+  private readonly writeGate = createMemoryWriteGate();
   private readonly pending = new Map<string, PendingConfirmation>();
   private readonly receipts: ForgetReceipt[] = [];
   private readonly familyScope = { scope: 'workspace' as const, workspaceId: 'family-gurthu' };
@@ -105,6 +109,16 @@ export class FamilyMemoryEngine {
   }
 
   private isSecret(text: string): boolean {
+    const screened = this.writeGate.screen({
+      scope: {
+        protocol: 'omega-memory-scope-ref/v0',
+        id: 'family-gurthu',
+        scope: 'workspace',
+        workspaceId: 'family-gurthu',
+      },
+      content: { text },
+    });
+    if (screened.blocked) return true;
     return SECRET_PATTERNS.some((re) => re.test(text));
   }
 
@@ -392,7 +406,7 @@ export class FamilyMemoryEngine {
   }> {
     const visible = await this.visibleFacts(requester, false);
     const terms = norm(queryText)
-      .split(/[^a-z0-9]+/)
+      .split(/[^\p{L}\p{N}]+/u)
       .filter((t) => t.length > 1);
 
     const matched =
