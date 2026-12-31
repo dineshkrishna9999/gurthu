@@ -455,11 +455,14 @@ export class FamilyMemoryEngine {
 
     const targetIds = targets.map((t) => t.id);
     const omegaReceipts = await verifiablyDeleteMemories(this.store, targetIds);
-    const deletedIds = omegaReceipts.filter((r) => r.verified).map((r) => r.recordId);
-    const allVerified = omegaReceipts.length === targetIds.length && omegaReceipts.every((r) => r.verified);
-    if (!allVerified) {
-      throw new Error(`Verifiable deletion incomplete for "${targets[0].metadata.subject}".`);
+    const deletedIds = omegaReceipts.filter((r) => r.deleted).map((r) => r.recordId);
+    const physicallyGone =
+      omegaReceipts.length === targetIds.length &&
+      omegaReceipts.every((r) => r.deleted && !r.physicalResidual);
+    if (!physicallyGone) {
+      throw new Error(`Deletion incomplete for "${targets[0].metadata.subject}".`);
     }
+    const allVerified = omegaReceipts.every((r) => r.verified);
 
     const remaining = await this.visibleFacts(requester, false);
     const receipt: ForgetReceipt = {
